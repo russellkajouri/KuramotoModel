@@ -1,9 +1,0 @@
-Metadata-Version: 2.4
-Name: KuramotoModel
-Version: 0.1.0
-Requires-Python: >=3.10
-License-File: LICENSE.txt
-Requires-Dist: numpy>=1.23
-Provides-Extra: mpi
-Requires-Dist: mpi4py; extra == "mpi"
-Dynamic: license-file

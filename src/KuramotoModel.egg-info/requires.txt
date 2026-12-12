@@ -1,4 +1,0 @@
-numpy>=1.23
-
-[mpi]
-mpi4py
