@@ -1,0 +1,14 @@
+LICENSE.txt
+README.md
+pyproject.toml
+src/KuramotoModel.egg-info/PKG-INFO
+src/KuramotoModel.egg-info/SOURCES.txt
+src/KuramotoModel.egg-info/dependency_links.txt
+src/KuramotoModel.egg-info/entry_points.txt
+src/KuramotoModel.egg-info/requires.txt
+src/KuramotoModel.egg-info/top_level.txt
+src/kuramoto_model/__init__.py
+src/kuramoto_model/analysis.py
+src/kuramoto_model/model.py
+tests/test_analysis.py
+tests/test_model.py
