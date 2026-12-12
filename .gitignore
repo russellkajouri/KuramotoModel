@@ -1,1 +1,33 @@
-src/KuramotoModel.egg-info/
+# Python: compiled files
+__pycache__/
+*.py[cod]
+
+# Packaging: created by pip install and python -m build
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+
+# Tests and tools
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Simulation output (keep figures for the README in imgs/)
+results*/
+*.npz
+/*.csv
+/*.dat
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
