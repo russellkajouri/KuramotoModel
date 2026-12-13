@@ -15,13 +15,12 @@ fixed. For each $N$ the script measures
    Both start from the same state, and the script checks that they give the
    same order parameter.
 2. **the stationary order parameter** $\langle r \rangle$,
-    averaged over the second half of
-   a longer run (fast version only).
+    averaged over the second half of a longer run (fast version only).
 
 ### Why the fast version scales with N
 
 The coupling sum can be rewritten with the order parameter
-$re^{i\psi} = \Big\langle\sum_{j} e^{i\phi_{j}}\Big\rangle_N$
+$re^{i\psi} = {\Big\langle\sum_{j} e^{i\phi_{j}}\Big\rangle}_N$
 (Kuramoto 1975, 1984; see also Strogatz 2000; Acebrón et al. 2005):
 
 $$\sum_{j} \sin(\varphi_j - \varphi_i) =
@@ -30,8 +29,6 @@ N r \sin(\psi - \varphi_i)$$
 
 The two sums are the same for every oscillator, so they are computed once
 per evaluation: $\mathcal{O}(N)$ operations instead of $\mathcal{O}(N^2)$.
-
-![runtime](./benchmark_runtime.png)
 
 ### Running it
 
@@ -43,38 +40,38 @@ python examples/benchmark_runtime.py --help
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--sizes` | 100 … 100000 | values of *N* |
+| `--sizes` | 100 … 100000 | values of $N$ |
 | `--timing-steps` | 50 | steps used to measure the runtime |
-| `--physics-steps` | 3000 | steps of the long run for ⟨*r*⟩ |
-| `--coupling` | 2.5 | coupling strength *K* |
+| `--physics-steps` | 3000 | steps of the long run for $\langle r \rangle$ |
+| `--coupling` | 2.5 | coupling strength $K$ |
 | `--dt` | 0.01 | time step |
 | `--seed` | 1 | seed of the initial values |
 | `--repeats` | 3 | repetitions; the fastest one is kept |
-| `--max-reference-n` | 3000 | largest *N* for the slow reference |
+| `--max-reference-n` | 3000 | largest $N$ for the slow reference |
 | `--output` | `benchmark_runtime` | name of the `.csv` and `.png` files |
 
 The script prints a table and writes `benchmark_runtime.csv` and
 `benchmark_runtime.png`. With the defaults it takes about 1.5 minutes,
-most of it for the reference at *N* = 2000.
+most of it for the reference at $N$ = 2000.
 
 ## Example result
 
-![Runtime per step and stationary order parameter against N](../imgs/benchmark_runtime.png)
+![Runtime per step and stationary order parameter against N](benchmark_runtime.png)
 
-*K* = 2.5, *dt* = 0.01, Gaussian frequencies (σ = 1); one CPU core,
+$K$ = 2.5, $dt$ = 0.01, Gaussian frequencies ($\sigma$ = 1); one CPU core,
 NumPy 2.5. Absolute times depend on the computer; the slopes do not.
 
-* The fast version grows like *N*<sup>1.05</sup>, the reference like
-  *N*<sup>2.11</sup>, close to the expected exponents 1 and 2.
-  For small *N* the fast version is dominated by fixed Python overhead,
+* The fast version grows like $N^{1.10}$, the reference like
+  $N^{2.24}$, close to the expected exponents 1 and 2.
+  For small $N$ the fast version is dominated by fixed Python overhead,
   so its curve is flatter there.
-* At *N* = 2000 the fast version is about 1600 times faster; *N* = 100 000
+* At $N$ = 2000 the fast version is about 1600 times faster; $N$ = 100 000
   takes about 10 ms per step.
-* Both versions give the same *r* (difference below 10⁻¹⁷).
-* ⟨*r*⟩ ≈ 0.87 for every *N*: above the critical coupling
-  *K<sub>c</sub>* = σ√(8/π) ≈ 1.60 (Kuramoto 1984) the system synchronizes
-  to the same degree, whatever its size. Small *N* fluctuate more
-  (finite-size effects; Kuramoto and Nishikawa 1987).
+* Both versions give the same $r$ (difference below $10^{-18}$).
+* ⟨$r$⟩ ≈ 0.87 for every $N$: above the critical coupling
+  $K_c$ = $\sigma\sqrt{8/\pi}\appeox 1.60$ (Kuramoto 1984)
+  the system synchronizes to the same degree, whatever its size.
+  Small $N$ fluctuate more (finite-size effects; Kuramoto and Nishikawa 1987).
 
 ## References
 
