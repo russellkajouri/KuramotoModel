@@ -26,9 +26,10 @@ from numpy.typing import ArrayLike, NDArray
 
 from kuramoto_model.analysis import order_parameter
 
-def _derivative_reference(phases: ArrayLike,
-               frequencies: ArrayLike,
-               coupling: float) -> NDArray[np.float64]:
+def _derivative_reference(
+        phases: ArrayLike,
+        frequencies: ArrayLike,
+        coupling: float | NDArray[np.float64]) -> NDArray[np.float64]:
     """
     Angular velocity of every oscillator for all-to-all coupling.
 
@@ -40,8 +41,8 @@ def _derivative_reference(phases: ArrayLike,
 
     Args:
         phases: phases phi_i of all oscillators (radians), length n >= 2.
-        frequencies: intrinsic frequencies omega_i, length n.
         coupling: coupling strength K.
+        frequencies: intrinsic frequencies omega_i, length n.
 
     Returns:
         dphi_i/dt of every oscillator, as a new array of length n.
@@ -60,16 +61,19 @@ def _derivative_reference(phases: ArrayLike,
     if n < 2:
         raise ValueError(f"need at least 2 oscillators, got {n}")
     if frequency_array.size != n:
-        raise ValueError(f"got {n} phases but " + \
+        raise ValueError(f"got {n} phases but "
                          f"{frequency_array.size} frequencies")
 
-	# diff[i, j] = phi_j - phi_i
+    # diff[i, j] = phi_j - phi_i
     diff = phase_array[None, :] - phase_array[:, None]
-    return frequency_array + coupling / (n - 1) * np.sin(diff).sum(axis=1)
+    if np.ndim(coupling) == 0:
+        return frequency_array + coupling / (n - 1) * np.sin(diff).sum(axis=1)
+    return frequency_array + (coupling * np.sin(diff)).sum(axis=1) / (n - 1)
+
 
 def derivative(phases: ArrayLike,
                frequencies: ArrayLike,
-               coupling: float) -> NDArray[np.float64]:
+               coupling: float | NDArray[np.float64]) -> NDArray[np.float64]:
     """
     Angular velocity of every oscillator for all-to-all coupling.
 
@@ -102,13 +106,18 @@ def derivative(phases: ArrayLike,
                          f"{frequency_array.size} frequencies")
 
     sin_phi, cos_phi = np.sin(phase_array), np.cos(phase_array)
-    coupling_sum = cos_phi * sin_phi.sum() - sin_phi * cos_phi.sum()
-    return frequency_array + coupling / (n - 1) * coupling_sum
+    if np.ndim(coupling) == 0:
+        coupling_sum = coupling * \
+            (cos_phi * sin_phi.sum() - sin_phi * cos_phi.sum())
+    else:
+        coupling_sum = cos_phi * \
+            (coupling @ sin_phi) - sin_phi * (coupling @ cos_phi)
+    return frequency_array + coupling_sum / (n - 1)
 
 def rk4_step(
     phases: ArrayLike,
     frequencies: ArrayLike,
-    coupling: float,
+    coupling: float | NDArray[np.float64],
     dt: float)-> NDArray[np.float64]:
     """
     Advances all phases by one 4th-order Runge-Kutta step.
@@ -138,7 +147,10 @@ class Kuramoto:
 
     Args:
         n: number of oscillators (>= 2).
-        coupling: coupling strength K (>= 0).
+        coupling: either one number K >= 0, used for every pair of oscillators
+            (K_ij = K), or an (n, n) matrix whose element [i, j] is the strength
+            with which oscillator j acts on oscillator i. The matrix does not
+            have to be symmetric; its diagonal is ignored.
         frequencies: intrinsic frequencies; by default drawn from a
             standard Gaussian.
         phases: initial phases; by default uniform in [-pi, pi).
@@ -147,26 +159,39 @@ class Kuramoto:
     """
     def __init__(self,
                  n: int,
-                 coupling: float = 1.0,
+                 coupling: float | ArrayLike = 1.0,
                  frequencies: ArrayLike | None = None,
                  phases: ArrayLike | None = None,
                  seed: int | None = None):
 
         if int(n) != n or n < 2:
             raise ValueError(f"n must be an integer >= 2, got {n}")
-        if coupling < 0:
-            raise ValueError("the coupling must not be negative")
 
         self.n = int(n)
         self.time = 0.0
-        self.coupling = float(coupling)
+        if np.ndim(coupling) == 0:
+            local_K = float(np.asarray(coupling, dtype=float))
+            if np.isfinite(local_K) and local_K < 0:
+                raise ValueError("the coupling must be a finite number >= 0"
+                                 f", got {local_K}")
+            self.coupling = local_K
+        elif np.shape(coupling) == (self.n, self.n):
+            matrix = np.array(coupling, dtype=float)
+            if not np.all(np.isfinite(matrix)) or np.any(matrix < 0):
+                raise ValueError("the coupling matrix must contain "
+                                 "finite numbers >= 0")
+            np.fill_diagonal(matrix, 0.0)
+            self.coupling = matrix
+        else:
+            raise ValueError("the coupling must be a single number >= 0 "
+                             f"or an ({self.n}, {self.n}) matrix")
 
+        if seed is None or seed < 1:
+            raise ValueError("the seed value must be positive "
+                             "integer value > 0")
         rng = np.random.default_rng(seed)
-        if frequencies is None:
-            frequencies = rng.normal(0, 1, self.n)
-        if phases is None:
-            phases = rng.uniform(-np.pi, np.pi, self.n)
-
+        if frequencies is None: frequencies = rng.normal(0, 1, self.n)
+        if phases is None: phases = rng.uniform(-np.pi, np.pi, self.n)
         self.frequencies = self._check_vector(frequencies, "frequencies")
         self.phases = self._check_vector(phases, "phases")
 
@@ -241,7 +266,7 @@ class RunResult:
         r: order parameter r at those times.
         psi: average phase at those times.
     """
-    coupling: float
+    coupling: float | NDArray[np.float64]
     dt: float
     time: NDArray[np.float64]
     r: NDArray[np.float64]
