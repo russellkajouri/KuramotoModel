@@ -19,13 +19,13 @@ $$
   \frac{dr}{dt} = -\gamma r + \frac{K}{2}(r - r^{3}).
   $$
 
-![Kuramoto transition](results_N5000/reproduce_lorentzian.png)
+![Kuramoto transition](results/N_5000/reproduce_lorentzian.png)
 
 This is the results of a system containing 5000 oscillators,
 **(a)** Time-averaged $\langle r \rangle$ against K.
 **(b)** $r(t)$ for $K = 0.5$, $1.5$ and $3 K_c$.
 
-![Kuramoto transition](results_N500/reproduce_lorentzian.png)
+![Kuramoto transition](results/N_500/reproduce_lorentzian.png)
 
 The same system with a different number of oscillators $N=500$,
 the finit-size effect influence.
