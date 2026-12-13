@@ -31,6 +31,8 @@ N r \sin(\psi - \varphi_i)$$
 The two sums are the same for every oscillator, so they are computed once
 per evaluation: $\mathcal{O}(N)$ operations instead of $\mathcal{O}(N^2)$.
 
+![runtime](./benchmark_runtime.png)
+
 ### Running it
 
 ```bash
