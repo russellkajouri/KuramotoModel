@@ -222,6 +222,39 @@ class Kuramoto:
                                dt)
         self.time += dt
 
+    def save_state(self, path: str) -> None:
+        """
+        Writes a checkpoint: everything needed to continue the simulation
+        (n, coupling, natural frequencies, phases and time) to a compressed
+        NumPy file (.npz). Continue with Kuramoto.load_state(path).
+        """
+        np.savez_compressed(path,
+                            format_version=np.asarray(1),
+                            n=np.asarray(self.n),
+                            coupling=np.asarray(self.coupling, dtype=float),
+                            frequencies=self.frequencies,
+                            phases=self.phases,
+                            time=np.asarray(self.time))
+
+    @classmethod
+    def load_state(cls, path: str) -> Kuramoto:
+        """
+        Restores a model from a checkpoint written by save_state(). Running
+        the restored model gives the same result as never having stopped.
+        """
+        with np.load(path) as data:
+            if int(data["format_version"]) != 1:
+                raise ValueError(f"unknown checkpoint format in {path}")
+            coupling = data["coupling"]
+            model = cls(n=int(data["n"]),
+                        coupling=float(coupling)
+                            if coupling.ndim == 0 else coupling,
+                        frequencies=data["frequencies"],
+                        phases=data["phases"],
+                        seed=1)  # not used: frequencies and phases are given
+            model.time = float(data["time"])
+        return model
+
     def run(self, steps: int,
             dt: float = 0.01,
             record_every: int = 10,
