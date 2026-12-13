@@ -50,6 +50,6 @@ html_context = {
     "github_user": "russellkajouri",
     "github_repo": "kuramoto_model",
 }
-html_static_path = ['_static']
+#html_static_path = ['_static']
 
 autodoc_member_order = "bysource"
