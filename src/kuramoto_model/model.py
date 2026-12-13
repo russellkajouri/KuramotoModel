@@ -224,36 +224,53 @@ class Kuramoto:
 
     def run(self, steps: int,
             dt: float = 0.01,
-            record_every: int = 10) -> RunResult:
+            record_every: int = 10,
+            record_phases: bool = False) -> RunResult:
         """
         Integrates the model for 'steps' Runge-Kutta steps.
 
         Args:
             steps: number of time steps.
             dt: time step.
-            record_every: record the order parameter every this many steps
+            record_every: [10] record the order parameter every this many steps
                 (the first and the last step are always recorded).
+            record_phases: [False] also record the phase and the instantaneous
+                frequency d(phi)/dt of every oscillator at the same times.
+                This stores two arrays of shape (records, n).
 
         Returns:
             RunResult with the recorded times, r and psi.
+            RunResult with the recorded times, r and psi, and, with
+                record_phases=True, phases and inst_frequencies.
         """
         if steps < 0:
             raise ValueError(f"steps must not be negative, got {steps}")
         if record_every < 1:
             raise ValueError(f"record_every must be at least 1, got {record_every}")
 
-        times, rs, psis = [], [], []
+        times, rs, psis, phases, inst = [], [], [], [], []
         for i in range(steps + 1):
             if i % record_every == 0 or i == steps:
                 r, psi = order_parameter(self.phases)
                 times.append(self.time)
                 rs.append(r)
                 psis.append(psi)
+                if record_phases:
+                    phases.append(self.phases.copy())
+                    inst.append(derivative(self.phases,
+                                           self.frequencies,
+                                           self.coupling))
             if i < steps:
                 self.step(dt)
 
-        return RunResult(coupling=self.coupling, dt=dt,
-                         time=np.array(times), r=np.array(rs), psi=np.array(psis))
+        return RunResult(
+                coupling=self.coupling,
+                dt=dt,
+                time=np.array(times),
+                r=np.array(rs),
+                psi=np.array(psis),
+                phases=np.array(phases, dtype=float) if record_phases else None,
+                inst_frequencies=np.array(inst, dtype=float) if record_phases else None)
 
 @dataclass
 class RunResult:
@@ -266,12 +283,51 @@ class RunResult:
         time: times at which the order parameter was recorded.
         r: order parameter r at those times.
         psi: average phase at those times.
+        phases: phase of every oscillator, shape (records, n),
+            not wrapped to [-pi, pi). None unless run(record_phases=True).
+        inst_frequencies: instantaneous frequency d(phi)/dt of every
+            oscillator, shape (records, n). None unless
+            run(record_phases=True).
     """
     coupling: float | NDArray[np.float64]
     dt: float
     time: NDArray[np.float64]
     r: NDArray[np.float64]
     psi: NDArray[np.float64]
+    phases: NDArray[np.float64] | None = None
+    inst_frequencies: NDArray[np.float64] | None = None
+
+    def save(self, path: str) -> None:
+        """
+        Saves all recorded arrays to a compressed NumPy file (.npz).
+        Read it back with RunResult.load(path) or numpy.load(path).
+        """
+        arrays = {"coupling": np.asarray(self.coupling, dtype=float),
+                  "dt": np.asarray(self.dt, dtype=float),
+                  "time": self.time,
+                  "r": self.r,
+                  "psi": self.psi}
+        if self.phases is not None:
+            arrays["phases"] = self.phases
+            arrays["inst_frequencies"] = self.inst_frequencies
+        np.savez_compressed(path, **arrays)
+
+    @classmethod
+    def load(cls, path: str) -> RunResult:
+        """
+        Reads a file written by save().
+        """
+        with np.load(path) as data:
+            coupling = data["coupling"]
+            return cls(coupling=float(coupling)
+                        if coupling.ndim == 0 else coupling,
+                       dt=float(data["dt"]),
+                       time=data["time"],
+                       r=data["r"],
+                       psi=data["psi"],
+                       phases=data["phases"] if "phases" in data else None,
+                       inst_frequencies=(data["inst_frequencies"]
+                                         if "inst_frequencies" in data else None))
 
     def mean_r(self, discard: float = 0.5) -> float:
         """
