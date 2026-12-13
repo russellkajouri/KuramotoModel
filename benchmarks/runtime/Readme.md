@@ -68,7 +68,7 @@ NumPy 2.5. Absolute times depend on the computer; the slopes do not.
 * At $N$ = 2000 the fast version is about 1600 times faster; $N$ = 100 000
   takes about 10 ms per step.
 * Both versions give the same $r$ (difference below $10^{-18}$).
-* ⟨$r$⟩ ≈ 0.87 for every $N$: above the critical coupling
+* $\langle r \rangle$ ≈ 0.87 for every $N$: above the critical coupling
   $K_c$ = $\sigma\sqrt{8/\pi}\appeox 1.60$ (Kuramoto 1984)
   the system synchronizes to the same degree, whatever its size.
   Small $N$ fluctuate more (finite-size effects; Kuramoto and Nishikawa 1987).
