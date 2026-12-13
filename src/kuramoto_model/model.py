@@ -272,7 +272,6 @@ class Kuramoto:
                 This stores two arrays of shape (records, n).
 
         Returns:
-            RunResult with the recorded times, r and psi.
             RunResult with the recorded times, r and psi, and, with
                 record_phases=True, phases and inst_frequencies.
         """
