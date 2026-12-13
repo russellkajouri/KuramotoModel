@@ -1,45 +1,67 @@
-# kuramoto_model
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)"
+    srcset="docs/source/logo/logo-lockup-dark.svg">
+    <img src="docs/source/logo/logo-lockup.svg"
+    alt="Kuramoto Model" width="460">
+  </picture>
+</p>
 
-A small, tested Python package for the **Kuramoto model** of coupled phase
-oscillators, integrated with the 4th-order Runge-Kutta method.
+<p align="center">
+  <b>Coupled phase oscillators, from drifting to synchrony.</b><br>
+  A small, tested Python package for the Kuramoto model.
+</p>
 
-This is the **serial version (0.1.0)**: the whole model runs in one
-process. A parallel version with mpi4py is planned on top of it.
+<p align="center">
+  <a href="https://russellkajouri.github.io/kuramoto_model/">
+  <img src="https://img.shields.io/badge/docs-online-0E7C86"
+  alt="Documentation"></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-16202E"
+  alt="Python 3.10+">
+  <a href="LICENSE">
+  <img src="https://img.shields.io/badge/license-GPL--3.0-E4572E"
+  alt="License: GPL-3.0"></a>
+</p>
 
-## The model
+---
 
-Each oscillator *i* has a phase φ<sub>i</sub> and an intrinsic frequency
-ω<sub>i</sub>. With all-to-all coupling of strength *K*:
+The logo tells the story of the model: three oscillators start out of step
+and, pulled together by their coupling, end up moving as one.
 
-$$\dot{\varphi}_i = \omega_i + \frac{K}{N-1} \sum_{j=1}^{N} \sin(\varphi_j - \varphi_i)$$
+`kuramoto_model` simulates $N$ phase oscillators with natural frequencies
+$\omega_i$, coupled through the sine of their phase differences:
 
-The term *j* = *i* is zero, so every oscillator feels the *N* − 1 others.
+$$\dot{\varphi}_i = \omega_i + \frac{1}{N-1}
+\sum_{j \neq i} K_{ij} \sin(\varphi_j - \varphi_i)$$
 
-Synchronization is measured with the order parameter
+Synchronization is measured by the order parameter
+$r e^{i\psi} = \frac{1}{N}\sum_j e^{i\varphi_j}$: *r* ≈ 0 when the phases are
+spread out, *r* = 1 when they are all equal.
 
-$$r\, e^{i\psi} = \frac{1}{N} \sum_{j=1}^{N} e^{i\varphi_j}$$
+📖 [**Documentation:**](https://russellkajouri.github.io/kuramoto_model/)
+covers the theory, usage, benchmarks and the full API.
 
-*r* ≈ 0 means the phases are spread out (incoherent), *r* = 1 means all
-phases are equal. For Gaussian frequencies with standard deviation σ,
-synchronization sets in at the critical coupling
-K<sub>c</sub> = σ √(8/π) ≈ 1.596 σ.
+## Features
 
-### Time integration
+- **Two right-hand sides**: the direct all-to-all sum, O(*N*²), and
+  Kuramoto's mean-field form, O(*N*).
+- **Any coupling**: one strength *K* for all pairs, or an (*N*, *N*) matrix
+  with *K*<sub>ij</sub> = the effect of *j* on *i*, so directed coupling
+  (*K*<sub>ij</sub> ≠ *K*<sub>ji</sub>) works too.
+- **Your own initial state**: natural frequencies and phases can be given;
+  by default they are Gaussian and uniform in [−π, π).
+- **4th-order Runge–Kutta** integration and the order parameter.
+- **Checked against theory**: runtime scaling and the exact Lorentzian
+  transition (Kuramoto; Ott & Antonsen).
 
-All phases form one vector φ, and *f*(φ) is the right-hand side above.
-One Runge-Kutta step of size *h*:
-
-$$
-\begin{aligned}
-k_1 &= f(\varphi_n), & k_2 &= f(\varphi_n + \tfrac{h}{2} k_1), \\
-k_3 &= f(\varphi_n + \tfrac{h}{2} k_2), & k_4 &= f(\varphi_n + h k_3), \\
-\varphi_{n+1} &= \varphi_n + \tfrac{h}{6} (k_1 + 2k_2 + 2k_3 + k_4)
-\end{aligned}
-$$
-
-All oscillators move to each intermediate stage together, because the
-coupling of oscillator *i* depends on the intermediate phases of all the
-others.
+<p align="center">
+  <img src="benchmarks/lorentzian/outcomes/N_5000/reproduce_lorentzian.png" alt="Synchronization transition" width="760">
+</p>
+<p align="center"><sub>
+  (a) Stationary order parameter against coupling, compared with
+  r = √(1 − K<sub>c</sub>/K). (b) Relaxation of r(t), compared with the
+  Ott–Antonsen equation. N = 5000, Lorentzian frequencies.
+</sub></p>
 
 ## Installation
 
@@ -48,11 +70,8 @@ git clone https://github.com/russellkajouri/kuramoto_model.git
 cd kuramoto_model
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[test]"
+pip install -e .
 ```
-
-`-e` installs the package in editable mode: changes in `src/` take effect
-without reinstalling.
 
 ## Quick start
 
@@ -66,91 +85,93 @@ print(f"final r = {result.r[-1]:.3f}")
 print(f"average r over the second half = {result.mean_r():.3f}")
 ```
 
-## What the package contains
-
-| Name | Module | Purpose |
-|---|---|---|
-| `derivative(phases, frequencies, coupling)` | `model` | right-hand side dφ/dt of all oscillators |
-| `rk4_step(phases, frequencies, coupling, dt)` | `model` | one Runge-Kutta step, returns the new phases |
-| `Kuramoto(n, coupling, frequencies, phases, seed)` | `model` | holds the state; `step(dt)` and `run(...)` |
-| `RunResult` | `model` | result of `run()`: `time`, `r`, `psi`, `mean_r()` |
-| `order_parameter(phases)` | `analysis` | returns `(r, psi)`; also works for a time series |
-
-### `Kuramoto`
-
-```python
-model = Kuramoto(
-    n=500,               # number of oscillators (>= 2)
-    coupling=1.5,        # coupling strength K (>= 0)
-    frequencies=None,    # default: standard Gaussian
-    phases=None,         # default: uniform in [-pi, pi)
-    seed=1,              # None = different values every time
-)
-
-model.step(dt=0.01)                      # one RK4 step
-result = model.run(steps=2000, dt=0.01)  # many steps, records r
-model.coupling = 3.0                     # change K and continue from the current state
-model.phases, model.frequencies, model.time
-```
-
-Invalid input (fewer than 2 oscillators, negative coupling, wrong number
-of phases or frequencies, NaN values, `dt <= 0`) raises a `ValueError`.
-
-### Using the functions directly
-
-The functions can also be used without the class, for example to try
-another integrator:
+### Directed coupling
 
 ```python
 import numpy as np
-from kuramoto_model import derivative, rk4_step, order_parameter
+from kuramoto_model import Kuramoto
 
-phases = np.random.default_rng(1).uniform(-np.pi, np.pi, 100)
-frequencies = np.zeros(100)
-
-for _ in range(1000):
-    phases = rk4_step(phases, frequencies, coupling=1.0, dt=0.01)
-
-r, psi = order_parameter(phases)
+n = 100
+K = np.random.default_rng(2).uniform(0, 4, size=(n, n))  # K[i, j]: effect of j on i
+model = Kuramoto(n=n, coupling=K, seed=1)
+result = model.run(steps=5000, dt=0.01)
 ```
 
-## Project layout
+### Changing the coupling during a run
 
+```python
+model = Kuramoto(n=500, coupling=0.5, seed=1)
+model.run(steps=3000, dt=0.01)    # incoherent
+model.coupling = 3.0              # continue from the current state
+result = model.run(steps=3000, dt=0.01)
 ```
-kuramoto_model/
-├── pyproject.toml          # package metadata and dependencies
-├── README.md
-├── LICENSE
-├── src/kuramoto_model/
-│   ├── __init__.py         # what `import kuramoto_model` provides
-│   ├── model.py            # derivative, rk4_step, Kuramoto, RunResult
-│   └── analysis.py         # order_parameter
-└── tests/
-    ├── test_model.py
-    └── test_analysis.py
+
+## Benchmarks
+
+| | |
+|---|---|
+| <img src="benchmarks/runtime/benchmark_runtime.png" width="380"> | **Runtime against *N*.** The mean-field form scales as O(*N*) and the direct sum as O(*N*²), while the order parameter stays the same. |
+
+```bash
+python benchmarks/runtime/benchmark_runtime.py
+python benchmarks/lorentzian/lorentzian.py --n 5000
 ```
 
 ## Tests
 
 ```bash
+pip install pytest
 pytest -v
 ```
 
-The tests check the physics, not only that the code runs:
+The tests check the physics, not only that the code runs: a hand-computed
+right-hand side, uncoupled rotation φ(0) + ωt, 4th-order convergence of the
+integrator, *r* = 1 and *r* = 0 limits, synchronization for strong coupling,
+and that invalid input raises a `ValueError`.
 
-* the right-hand side against a case computed by hand,
-* uncoupled oscillators rotate exactly as φ(0) + ωt,
-* the Runge-Kutta method is 4th order: halving `dt` reduces the error
-  about 16 times,
-* *r* = 1 for equal phases and *r* = 0 for evenly spread phases,
-* strong coupling synchronizes the oscillators and weak coupling does not,
-* invalid input raises a `ValueError`.
+## Project layout
 
-## Planned
+```
+.
+├── LICENSE
+├── Makefile
+├── README.md
+├── README2.md
+├── benchmarks
+│   ├── lorentzian
+│   └── runtime
+├── docs
+│   ├── build
+│   ├── kuramoto_model_logo.zip
+│   ├── make.bat
+│   ├── requirements.txt
+│   └── source
+├── license_header.txt
+├── pyproject.toml
+├── src
+│   └── kuramoto_model
+└── tests
+    ├── test_analysis.py
+    ├── test_class.py
+    ├── test_model.py
+    └── test_run.py
+```
 
-* faster O(*N*) right-hand side for all-to-all coupling,
-* parallel version with mpi4py (the same script on one or many processes),
-* coupling networks, plots and a tutorial notebook.
+## Roadmap
+
+- parallel version with mpi4py (the same script on one or many processes),
+- coupling networks, plots and a tutorial notebook.
+
+## Citing
+
+If you use this package, please cite the original works:
+
+- Y. Kuramoto, *Lecture Notes in Physics* **39**, 420 (1975).
+  [doi:10.1007/BFb0013365](https://doi.org/10.1007/BFb0013365)
+- Y. Kuramoto, *Chemical Oscillations, Waves, and Turbulence* (Springer, 1984).
+  [doi:10.1007/978-3-642-69689-3](https://doi.org/10.1007/978-3-642-69689-3)
+- E. Ott and T. M. Antonsen, *Chaos* **18**, 037113 (2008).
+  [doi:10.1063/1.2930766](https://doi.org/10.1063/1.2930766)
 
 ## License
 
