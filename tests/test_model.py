@@ -62,3 +62,10 @@ def test_fast_derivative_equals_reference():
                                                      omega,
                                                      1.3),
                                                      atol=1e-12)
+
+def test_reference_equals_derivative_for_matrix():
+    rng = np.random.default_rng(2)
+    phases, omega = rng.uniform(-np.pi, np.pi, 20), rng.normal(0, 1, 20)
+    matrix = rng.uniform(0, 2, (20, 20))
+    np.testing.assert_allclose(_derivative_reference(phases, omega, matrix),
+                               derivative(phases, omega, matrix), atol=1e-12)
