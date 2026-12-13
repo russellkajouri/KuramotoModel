@@ -21,7 +21,7 @@
 
 import numpy as np
 
-from kuramoto_model.model import derivative
+from kuramoto_model.model import derivative, _derivative_reference
 from kuramoto_model.model import rk4_step
 
 def test_two_oscillators():
@@ -53,3 +53,12 @@ def test_rk4_is_fourth_order():
     e1 = np.abs(solve(0.04) - ref).max()
     e2 = np.abs(solve(0.02) - ref).max()
     assert 13 < e1 / e2 < 19
+
+def test_fast_derivative_equals_reference():
+    rng = np.random.default_rng(2)
+    phases, omega = rng.uniform(-np.pi, np.pi, 50), rng.normal(0, 1, 50)
+    np.testing.assert_allclose(derivative(phases, omega, 1.3),
+                               _derivative_reference(phases,
+                                                     omega,
+                                                     1.3),
+                                                     atol=1e-12)
