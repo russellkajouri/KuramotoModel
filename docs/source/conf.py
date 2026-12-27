@@ -50,6 +50,8 @@ html_context = {
     "github_user": "russellkajouri",
     "github_repo": "kuramoto_model",
 }
-#html_static_path = ['_static']
+html_static_path = ['_static']
+html_logo = "_static/logo/logo-mark.svg"
+html_favicon = "_static/logo/favicon.ico"
 
 autodoc_member_order = "bysource"
