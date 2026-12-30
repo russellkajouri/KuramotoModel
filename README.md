@@ -1,8 +1,8 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)"
-    srcset="docs/source/logo/logo-lockup-dark.svg">
-    <img src="docs/source/logo/logo-lockup.svg"
+    srcset="docs/source/_static/logo/logo-lockup-dark.svg">
+    <img src="docs/source/_static/logo/logo-lockup.svg"
     alt="Kuramoto Model" width="460">
   </picture>
 </p>
